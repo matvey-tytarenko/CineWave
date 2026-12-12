@@ -2,7 +2,7 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getDatabase } from 'firebase/database';
-const productionDomain='cine-wave-git.vercel.app';
+const productionDomain='cine-wave-gilt.vercel.app';
 const authDomain=typeof window!=='undefined'&&window.location.hostname===productionDomain?productionDomain:import.meta.env.VITE_FIREBASE_AUTH_DOMAIN;
 const config={apiKey:import.meta.env.VITE_FIREBASE_API_KEY,authDomain,projectId:import.meta.env.VITE_FIREBASE_PROJECT_ID||'cinewave-f0b60',appId:import.meta.env.VITE_FIREBASE_APP_ID,databaseURL:import.meta.env.VITE_FIREBASE_DATABASE_URL||'https://cinewave-f0b60-default-rtdb.firebaseio.com'};
 export const firebaseConfigured=Object.values(config).every(Boolean);
