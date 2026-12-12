@@ -1,6 +1,6 @@
 {
-  "watch": ["api"],
+  "watch": ["server"],
   "ext": "js,json",
-  "ignore": ["api/**/*.test.js"],
+  "ignore": ["server/**/*.test.js"],
   "delay": "300"
 }
