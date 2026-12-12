@@ -12,13 +12,17 @@ const messages={
  'auth/too-many-requests':'Слишком много попыток. Попробуйте позже.',
  'auth/network-request-failed':'Нет соединения. Проверьте интернет и повторите попытку.',
  'auth/user-not-found':'Аккаунт с таким email не найден.',
- 'auth/wrong-password':'Неверный email или пароль.'
+ 'auth/wrong-password':'Неверный email или пароль.',
+ 'auth/popup-blocked':'Браузер заблокировал окно входа. Попробуйте снова или разрешите переадресацию Google.',
+ 'auth/unauthorized-domain':'Домен сайта не разрешён в настройках Firebase Authentication.',
+ 'auth/operation-not-allowed':'В Firebase Console не включён вход через Google.'
 };
 export default function Auth(){
- const{user,configured,signIn,signInWithEmail,register,resetPassword}=useAuth();
+ const{user,configured,signIn,signInWithEmail,register,resetPassword,googleError}=useAuth();
  const navigate=useNavigate();const[searchParams]=useSearchParams();const requested=searchParams.get('returnTo');const destination=requested?.startsWith('/')&&!requested.startsWith('//')&&requested!=='/auth'?requested:'/';
  const[mode,setMode]=useState('login'),[name,setName]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  useEffect(()=>{if(user&&mode!=='register')navigate(destination,{replace:true})},[user,mode,navigate,destination]);
+ useEffect(()=>{if(googleError)setError(messages[googleError.code]||googleError.message||'Не удалось войти через Google. Попробуйте ещё раз.')},[googleError]);
  const run=async action=>{setBusy(true);setError('');setNotice('');try{await action()}catch(e){setError(messages[e.code]||e.message||'Не удалось выполнить запрос. Попробуйте ещё раз.')}finally{setBusy(false)}};
  const submit=e=>{e.preventDefault();if(mode==='register'){run(async()=>{await register(email,password,name);setNotice('Аккаунт создан. Подтвердите адрес по ссылке из письма, чтобы получить доступ администратора.')});return}run(()=>signInWithEmail(email,password))};
  const reset=()=>{if(!email.trim()){setError('Сначала укажите email.');return}run(async()=>{await resetPassword(email);setNotice('Ссылка для сброса пароля отправлена на email.')})};
