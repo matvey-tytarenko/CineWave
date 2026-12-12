@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'matveytytarenko25@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /siteVisits/{visitId} {
+      allow create: if request.resource.data.keys().hasOnly(['path', 'createdAt'])
+        && request.resource.data.keys().hasAll(['path', 'createdAt'])
+        && request.resource.data.path is string
+        && request.resource.data.path.size() <= 200
+        && request.resource.data.path.matches('^/.*')
+        && request.resource.data.createdAt == request.time;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /problemReports/{reportId} {
+      allow create: if request.resource.data.keys().hasOnly(['category', 'message', 'path', 'createdAt', 'uid', 'status'])
+        && request.resource.data.keys().hasAll(['category', 'message', 'path', 'createdAt', 'uid', 'status'])
+        && request.resource.data.category in ['bug', 'catalog', 'account', 'other']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 5
+        && request.resource.data.message.size() <= 1500
+        && request.resource.data.path is string
+        && request.resource.data.path.size() <= 200
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.status == 'open'
+        && ((request.auth == null && request.resource.data.uid == null)
+          || (request.auth != null && request.resource.data.uid == request.auth.uid));
+      allow read: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['open', 'in_progress', 'resolved']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+
+      match /comments/{commentId} {
+        allow read: if isAdmin() || (request.auth != null
+          && get(/databases/$(database)/documents/problemReports/$(reportId)).data.uid == request.auth.uid);
+        allow create: if isAdmin()
+          && request.resource.data.keys().hasOnly(['text', 'authorName', 'authorEmail', 'authorUid', 'isAdmin', 'createdAt'])
+          && request.resource.data.keys().hasAll(['text', 'authorName', 'authorEmail', 'authorUid', 'isAdmin', 'createdAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 1500
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() <= 80
+          && request.resource.data.authorEmail == request.auth.token.email
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.isAdmin == true
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

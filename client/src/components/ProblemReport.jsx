@@ -1,0 +1,13 @@
+import{useState}from'react';
+import{AlertCircle,CheckCircle2,MessageSquareWarning,X}from'lucide-react';
+import{addDoc,collection,serverTimestamp}from'firebase/firestore';
+import{db}from'../firebase/client';
+import{useAuth}from'../context/AuthContext';
+import'../styles/feedback.scss';
+
+export default function ProblemReport(){
+ const{user}=useAuth();const[open,setOpen]=useState(false),[category,setCategory]=useState('bug'),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[sent,setSent]=useState(false);
+ const close=()=>{setOpen(false);setError('');setSent(false)};
+ const submit=async event=>{event.preventDefault();if(!db){setError('Firebase ещё не настроен.');return}setBusy(true);setError('');try{await addDoc(collection(db,'problemReports'),{category,message:message.trim(),path:location.pathname,createdAt:serverTimestamp(),uid:user?.uid||null,status:'open'});setSent(true);setMessage('')}catch(e){setError('Не получилось отправить сообщение. Проверьте правила Firestore.')}finally{setBusy(false)}};
+ return <><button className="feedback-trigger" onClick={()=>setOpen(true)}><MessageSquareWarning size={17}/><span>Сообщить о проблеме</span></button>{open&&<div className="feedback-scrim" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><section className="feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="feedback-title"><button className="feedback-close" aria-label="Закрыть" onClick={close}><X size={19}/></button>{sent?<div className="feedback-success"><CheckCircle2 size={32}/><h2>Сообщение отправлено</h2><p>Спасибо. Администратор увидит его в панели сайта.</p><button className="primary-button" onClick={close}>Готово</button></div>:<><span className="page-kicker"><AlertCircle size={14}/> ОБРАТНАЯ СВЯЗЬ</span><h2 id="feedback-title">Нашли проблему?</h2><p>Опишите, что произошло — сообщение попадёт администратору.</p><form onSubmit={submit}><label>Тип сообщения<select value={category} onChange={e=>setCategory(e.target.value)}><option value="bug">Ошибка на сайте</option><option value="catalog">Фильм или сериал</option><option value="account">Вход или аккаунт</option><option value="other">Другое</option></select></label><label>Описание<textarea required minLength={5} maxLength={1500} rows={5} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Что случилось и как это повторить?"/><small>{message.length}/1500</small></label>{error&&<div className="feedback-error" role="alert">{error}</div>}<button className="primary-button" type="submit" disabled={busy}>{busy?'Отправляем…':'Отправить сообщение'}</button></form></>}</section></div>}</>
+}
